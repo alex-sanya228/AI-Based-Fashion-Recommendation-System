@@ -36,6 +36,10 @@ style_path = r"RESULTS\GPT+YOLO_RECOMMENDATION"
 client = OpenAI()
 
 for img in os.listdir(r"C:\Users\akali\Desktop\testing\TEST_IMAGES"):
+
+    # OpenAI API Key
+    # api_key = "your key"
+
     path_to_im = rf'{images_path}\{img}'
 
     result = model(source=path_to_im, conf=0.4)

@@ -1,0 +1,88 @@
+from openai import OpenAI
+from ultralytics import YOLO
+import base64
+import os
+import time
+import random
+import shutil
+
+# Function to encode the image
+def encode_image(image_path):
+  with open(image_path, "rb") as image_file:
+    return base64.b64encode(image_file.read()).decode('utf-8')
+  
+# Start measuring time to estimate execution time
+start = time.time()  
+
+# Create folders
+try:
+  os.mkdir(r'RESULTS')
+  os.mkdir(r'RESULTS\CROPPED_CLOTHES')
+  os.mkdir(r'RESULTS\DETECTED_CLOTHES')
+  os.mkdir(r'RESULTS\STYLE_RECOMMENDATION')
+except:
+   print('Directories already exist')
+
+# Load YOLO model from the file 
+model = YOLO('my_yolo.pt')  
+
+# Specify the folders for images, detection results and cropped clothes
+images_path = r"TEST_IMAGES"
+
+detection_results_path = r"RESULTS\DETECTED_CLOTHES"
+crop_path = r"RESULTS\CROPPED_CLOTHES"
+style_path = r"RESULTS\GPT_RECOMMENDATION"
+
+client = OpenAI()
+
+for img in os.listdir(r"C:\Users\akali\Desktop\testing\TEST_IMAGES"):
+    path_to_im = rf'{images_path}\{img}'
+
+    # OpenAI API Key
+    # api_key = "your key"
+    
+    # Create list of input messages for GPT4.0
+    content_list = []
+
+    base64_image = encode_image(path_to_im)
+
+    message = {"type": "text", "text": "This is me wearing some clothes"}
+    content_list.append(message)
+
+    message = {"type": "image_url", "image_url": {"url": f"data:image/jpg;base64,{base64_image}"}}
+    content_list.append(message)
+
+    message = {"type": "text", "text": "Comment on my style briefly. Do it as bullet points"}
+    content_list.append(message)
+
+    message = {"type": "text", "text": "Suggest what can be improved in my style. Give concrete examples. Do it as bullet points. Do not add anything else after that"}
+    content_list.append(message)
+
+    # Get a response from GPT4.0
+    response = client.chat.completions.create(
+     model="gpt-4-vision-preview",
+     messages=[
+    {
+    "role": "system",
+    "content": "You are a fashion designer and stylist, like Monique Lhuillier"
+    },
+    {
+      "role": "user",
+      "content": content_list
+    }
+    ],
+    max_tokens=500,
+    )
+
+    print(response.choices[0].message.content) 
+
+    # Save gpt recommendation as a .txt file
+    os.chdir(style_path)
+    with open(f'gpt without YOLO {img[:-4]}.txt', 'w') as f:
+        f.write(str(response.choices[0].message.content))
+
+    os.chdir('..')
+    os.chdir('..')
+
+finish = time.time()
+print(f'Execution time is {finish - start} seconds')
